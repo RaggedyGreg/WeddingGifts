@@ -609,7 +609,7 @@ Production uses the self-hosted Docker Compose stack in `docker-compose.prod.yml
 ### Initial server setup
 
 1. Point `tinymakers.com.ar` to the server and allow inbound TCP ports 80 and 443 (UDP 443 is optional for HTTP/3). Install Docker Engine and the Docker Compose plugin.
-2. Deploy the application files, then create the server-only `.env.production` from `.env.production.example`. Generate a unique URL-safe PostgreSQL password (for example, `openssl rand -hex 32`), set a unique admin username and password of at least 20 characters, and enter the **production** Mercado Pago access token and webhook signing secret through the server's secure environment management. Do not copy values from the development `.env`.
+2. Deploy the application files, then create the server-only `.env.production` from `.env.production.example` and restrict it with `chmod 600 .env.production`. Generate a unique URL-safe PostgreSQL password (for example, `openssl rand -hex 32`), set a unique admin username and password of at least 20 characters, and enter the **production** Mercado Pago access token and webhook signing secret through the server's secure environment management. Do not copy values from the development `.env`.
 3. Configure the production Mercado Pago webhook for the **Orders** event at `https://tinymakers.com.ar/api/payments/webhook`, using the corresponding signing secret.
 4. Start PostgreSQL and apply migrations, then seed the catalog once on a new database:
 
