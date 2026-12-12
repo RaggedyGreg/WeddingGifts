@@ -434,6 +434,7 @@ test("checkout reports unavailable when Mercado Pago access token is not configu
 
   await supertest(
     createApp(db, {
+      testBuyerEmail: "buyer-test@example.test",
       createCheckoutOrder: async () => {
         throw new MercadoPagoConfigurationError();
       },
