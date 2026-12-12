@@ -23,8 +23,8 @@ export const defaultSiteCopy = {
   heroNames: { es: "Greg & Pia", en: "Greg & Pia" },
   heroDate: formattedWeddingDate,
   heroIntro: {
-    es: "Nuestro mejor regalo es compartir este día con ustedes. Si desean hacernos un regalo, preparamos una pequeña lista de cosas que nos harán ilusión.",
-    en: "Having you with us on our special day is the greatest gift. If you’d also like to give us something, we’ve put together a little collection of things that would make us happy.",
+    es: "¡Tenerlos cerca en este día tan especial es nuestro mejor regalo! Si quieren mimarnos un poquito más, les compartimos algunas ideas.",
+    en: "Having you with us on this very special day is the best gift we could ask for! If you’d like to spoil us a little bit more, here are a few ideas.",
   },
   heroCta: { es: "Ver regalos", en: "Explore gifts" },
   catalogEyebrow: { es: "Elegidos con cariño", en: "Chosen with love" },

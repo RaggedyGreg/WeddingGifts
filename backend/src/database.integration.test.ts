@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { PrismaClient } from "@prisma/client";
 import supertest from "supertest";
@@ -18,29 +18,27 @@ test("the seeded catalog contains every gift and mapped image", async (t) => {
   }
 
   try {
-    const expectedNames = [
-      "Nuestros rituales de cada mañana",
-      "Un descanso de primera",
-      "Una mesa para compartir",
-      "Una noche de cultura",
-      "Un televisor Samsung de 80 pulgadas para el novio",
-      "Fondo para que el novio no pregunte qué hay para comer",
-      "Fondo de emergencia para compras impulsivas",
-      "Fondo para que la novia tenga siempre razón",
-      "Suscripción vitalicia a Netflix (o hasta que suba el precio)",
-      "Una Volkswagen Taos 0 km para la novia",
-      "Un año de delivery para cuando no queramos cocinar",
-      "Cocinando nuestros primeros recuerdos",
-      "Una pausa para dos",
-      "Nuestra historia en fotografías",
-      "Nuestra luna de miel",
-      "Una aventura durante nuestra luna de miel",
-      "Una noche para nosotros",
-      "Nuestro primer sofá",
-      "Nuestra boda para siempre",
-      "Una cama para toda la vida",
-      "Una escapada de fin de semana",
+    const expectedGifts = [
+      { slug: "nuestros-rituales-de-cada-manana", name: "Nuestros rituales de cada mañana" },
+      { slug: "televisor-samsung-80-para-el-novio", name: "Un televisor Samsung de 80 pulgadas para el novio" },
+      { slug: "una-noche-de-cultura", name: "Una noche de cultura" },
+      { slug: "nuestra-historia-en-fotografias", name: "Nuestra historia en fotografías" },
+      { slug: "mesitas-de-noche-para-toda-la-vida", name: "Mesitas de noche para toda la vida" },
+      { slug: "nuestro-primer-sofa", name: "Nuestro primer sofá" },
+      { slug: "nuestra-boda-para-siempre", name: "Nuestra boda para siempre" },
+      { slug: "una-cama-para-toda-la-vida", name: "Una cama para toda la vida" },
+      { slug: "una-escapada-de-fin-de-semana", name: "Una escapada de fin de semana" },
+      { slug: "nuestra-luna-de-miel", name: "Nuestra luna de miel" },
     ];
+    const expectedNames = expectedGifts.map(({ name }) => name);
+    const expectedSlugs = expectedGifts.map(({ slug }) => slug);
+    const expectedImages = expectedSlugs.map((slug) => giftImages[slug]).sort();
+    const retiredGiftIds = Object.keys(giftImages)
+      .filter((slug) => !expectedSlugs.includes(slug))
+      .map((slug) => {
+        const digest = createHash("sha256").update(`wedding-gift:${slug}`).digest("hex");
+        return `c${digest.slice(0, 24)}`;
+      });
     const gifts = await database.gift.findMany({
       where: {
         nameEs: { in: expectedNames },
@@ -52,8 +50,13 @@ test("the seeded catalog contains every gift and mapped image", async (t) => {
       gifts.map((gift) => gift.nameEs),
       expectedNames,
     );
-    assert.deepEqual(gifts.map((gift) => gift.imageUrl).sort(), Object.values(giftImages).sort());
+    assert.deepEqual(gifts.map((gift) => gift.imageUrl).sort(), expectedImages);
+    assert.ok(gifts.every((gift) => gift.isActive));
     assert.ok(gifts.every((gift) => gift.nameEn && gift.descriptionEn));
+    assert.equal(
+      await database.gift.count({ where: { id: { in: retiredGiftIds }, isActive: true } }),
+      0,
+    );
     assert.equal(
       await database.gift.count({
         where: {

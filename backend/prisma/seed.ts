@@ -195,6 +195,10 @@ const testGift: GiftDefinitionWithImage = {
 
 const giftsToSeed =
   process.env.NODE_ENV === "production" ? giftsWithImages : [...giftsWithImages, testGift];
+const currentSeedGiftIds = new Set(giftsToSeed.map(({ slug }) => stableGiftId(slug)));
+const retiredSeedGiftIds = Object.keys(giftImages)
+  .map(stableGiftId)
+  .filter((id) => !currentSeedGiftIds.has(id));
 
 const legacyGiftIds = [
   "c000000000000000000000001",
@@ -223,6 +227,11 @@ try {
         update: data,
       });
     }
+
+    await transaction.gift.updateMany({
+      where: { id: { in: retiredSeedGiftIds } },
+      data: { isActive: false },
+    });
 
     await transaction.gift.deleteMany({
       where: {

@@ -41,6 +41,9 @@ export const giftImages: Record<string, string> = {
   "nuestra-historia-en-fotografias":
     "https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?auto=format&fit=crop&w=1200&q=80",
 
+  "mesitas-de-noche-para-toda-la-vida":
+    "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=1200&q=80",
+
   "nuestra-luna-de-miel":
     "https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=1200&q=80",
 
