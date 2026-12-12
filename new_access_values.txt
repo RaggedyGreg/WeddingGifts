@@ -1,0 +1,9 @@
+seller_test_user_ID: 3920296864
+seller_test_user_USER: TESTUSER6485054116150034151
+seller_test_user_PASSWORD: jQT5vxZZF4
+seller_test_user_VERIFICATION_CODE: 296864
+
+buyer_test_user_ID: 3920296868
+buyer_test_user_USER: TESTUSER7784764495861722924
+buyer_test_user_PASSWORD: iff4wFYXsd
+buyer_test_user_VERIFICATION_CODE: 296868

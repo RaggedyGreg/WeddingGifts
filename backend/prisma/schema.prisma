@@ -1,0 +1,144 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum InventoryType {
+  UNLIMITED
+  LIMITED
+}
+
+enum GiftOrderStatus {
+  PENDING
+  APPROVED
+  FAILED
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum ReservationStatus {
+  RESERVED
+  COMPLETED
+  RELEASED
+  EXPIRED
+}
+
+model Gift {
+  id              String                  @id @default(cuid())
+  nameEs          String
+  nameEn          String
+  descriptionEs   String
+  descriptionEn   String
+  imageUrl        String
+  price           Int
+  currency        String
+  category        String
+  inventoryType   InventoryType
+  initialQuantity Int                     @default(0)
+  isActive        Boolean                 @default(true)
+  isTestOnly      Boolean                 @default(false)
+  displayOrder    Int                     @default(0)
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+  orders          GiftOrder[]
+  reservations    InventoryReservation[]
+}
+
+model GiftOrder {
+  id                   String                 @id @default(cuid())
+  giftId               String
+  gift                 Gift                   @relation(fields: [giftId], references: [id])
+  guestName            String
+  guestEmail           String?
+  personalizedMessage  String
+  amount               Int
+  currency             String
+  status               GiftOrderStatus        @default(PENDING)
+  reservationExpiresAt DateTime?
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+  payments             Payment[]
+  reservations         InventoryReservation[]
+
+  @@index([giftId])
+  @@index([status])
+}
+
+model Payment {
+  id                   String        @id @default(cuid())
+  orderId              String
+  order                GiftOrder     @relation(fields: [orderId], references: [id])
+  provider             String        @default("mercadopago")
+  externalPaymentId    String?
+  externalPreferenceId String?
+  externalOrderId      String?       @unique
+  amount               Int
+  currency             String
+  status               PaymentStatus @default(PENDING)
+  paymentMethod        String?
+  approvedAt           DateTime?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  events               PaymentEvent[]
+
+  @@unique([externalPaymentId])
+  @@unique([externalPreferenceId])
+  @@index([orderId])
+}
+
+model InventoryReservation {
+  id        String            @id @default(cuid())
+  giftId    String
+  gift      Gift              @relation(fields: [giftId], references: [id])
+  orderId   String
+  order     GiftOrder         @relation(fields: [orderId], references: [id])
+  quantity  Int               @default(1)
+  status    ReservationStatus @default(RESERVED)
+  expiresAt DateTime
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@index([giftId, status])
+  @@index([orderId])
+}
+
+model PaymentEvent {
+  id              String    @id @default(cuid())
+  paymentId       String
+  payment         Payment   @relation(fields: [paymentId], references: [id])
+  externalEventId String
+  eventType       String
+  payload         Json
+  processedAt     DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@unique([externalEventId])
+  @@index([paymentId])
+}
+
+model AdminSession {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([expiresAt])
+}
+
+model SiteContent {
+  id        String   @id @default("default")
+  content   Json
+  updatedAt DateTime @updatedAt
+}

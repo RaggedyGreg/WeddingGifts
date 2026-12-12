@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: wedding_gifts
+          POSTGRES_USER: wedding
+          POSTGRES_PASSWORD: wedding
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U wedding -d wedding_gifts"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://wedding:wedding@localhost:5432/wedding_gifts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npx prisma migrate deploy --schema=backend/prisma/schema.prisma
+      - run: npm run db:seed
+      - run: npm exec tsc -- --noEmit
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
