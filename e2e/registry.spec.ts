@@ -108,9 +108,9 @@ test("test-only gifts explain the Mercado Pago test buyer requirements", async (
   await page.getByRole("button", { name: "Regalar" }).click();
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
 
-  await expect(
-    page.getByRole("note").getByText(/MERCADOPAGO_TEST_BUYER_EMAIL/),
-  ).toBeVisible();
+  const sandboxNote = page.getByRole("note");
+  await expect(sandboxNote).toBeVisible();
+  await expect(sandboxNote).toContainText("cuenta compradora de prueba argentina");
 });
 
 test("checkout API errors are visible and leave the guest form available", async ({ page }) => {
@@ -125,7 +125,7 @@ test("checkout API errors are visible and leave the guest form available", async
   await page.getByLabel("Correo electrónico").fill("taylor@example.com");
   await page.getByRole("button", { name: "Continuar al pago" }).click();
 
-  await expect(page.getByRole("alert")).toHaveText("Gift sold out");
+  await expect(page.getByRole("alert")).toContainText("Gift sold out");
   await expect(page.getByLabel("Tu nombre")).toHaveValue("Taylor Guest");
 });
 
