@@ -1,8 +1,19 @@
 FROM node:22-alpine
+
 WORKDIR /app
-COPY package.json pnpm-lock.yaml package-lock.json* ./
-RUN npm install
-COPY . .
-RUN npx prisma generate
+
+COPY package.json package-lock.json ./
+RUN npm ci
+
+COPY backend ./backend
+COPY tsconfig.json ./tsconfig.json
+
+RUN npx prisma generate --schema=backend/prisma/schema.prisma \
+    && chown -R node:node /app
+
+ENV PORT=3000
 EXPOSE 3000
-CMD ["sh", "-c", "npm run db:migrate:deploy && npm run db:seed && npm run server:start"]
+
+USER node
+
+CMD ["npm", "run", "server:start"]

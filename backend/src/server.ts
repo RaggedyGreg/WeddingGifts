@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { once } from "node:events";
 import { pathToFileURL } from "node:url";
 import { createApp, type AppDatabase } from "./app";
+import { validateProductionEnvironment } from "./config";
 
 type ServerOptions = {
   database?: PrismaClient;
@@ -39,12 +40,22 @@ export async function reconcileExpiredReservations(
 }
 
 export async function startServer(options: ServerOptions = {}) {
+  validateProductionEnvironment();
   const database = options.database ?? new PrismaClient();
   const port = options.port ?? Number(process.env.PORT || 3000);
   const intervalMs = options.reconciliationIntervalMs ?? 60_000;
   const log = options.log ?? ((message, error) => console.error(message, error ?? ""));
   const app = createApp(database);
   app.get("/health", (_req, res) => res.json({ status: "ok" }));
+  app.get("/ready", async (_req, res) => {
+    try {
+      await database.$queryRaw`SELECT 1`;
+      res.json({ status: "ready" });
+    } catch (error) {
+      log("Database readiness check failed", error);
+      res.status(503).json({ status: "not_ready" });
+    }
+  });
 
   const server = app.listen(port);
   await once(server, "listening");

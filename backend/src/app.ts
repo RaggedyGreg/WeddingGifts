@@ -81,8 +81,11 @@ export function createApp(db: AppDatabase, paymentDependencies: PaymentsRouterDe
   const app = express();
   const isProduction = process.env.NODE_ENV === "production";
   const environmentGiftFilter = isProduction ? { isTestOnly: false } : {};
+  const trustProxyHops = Number(process.env.TRUST_PROXY_HOPS || 0);
 
   app.use(helmet());
+  if (Number.isInteger(trustProxyHops) && trustProxyHops > 0)
+    app.set("trust proxy", trustProxyHops);
   app.use(cors({ origin: process.env.FRONTEND_URL || "http://localhost:8443", credentials: true }));
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());

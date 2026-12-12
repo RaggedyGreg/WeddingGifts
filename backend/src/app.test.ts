@@ -187,6 +187,19 @@ test("development CORS allows the configured Vite origin", async () => {
   }
 });
 
+test("API trusts only the explicitly configured proxy hop count", () => {
+  const previousTrustProxyHops = process.env.TRUST_PROXY_HOPS;
+  process.env.TRUST_PROXY_HOPS = "1";
+  try {
+    assert.equal(createApp(testDatabase({})).get("trust proxy"), 1);
+    process.env.TRUST_PROXY_HOPS = "0";
+    assert.equal(createApp(testDatabase({})).get("trust proxy"), false);
+  } finally {
+    if (previousTrustProxyHops === undefined) delete process.env.TRUST_PROXY_HOPS;
+    else process.env.TRUST_PROXY_HOPS = previousTrustProxyHops;
+  }
+});
+
 test("order creation reserves inventory in a serializable transaction", async () => {
   let createdOrder = false;
   let createdReservation = false;

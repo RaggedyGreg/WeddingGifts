@@ -594,50 +594,40 @@ Without a valid test access token, checkout returns an explicit configuration er
 
 ## 10. Environment Variables
 
-Create `.env.example` files.
+Development settings belong in the ignored root `.env` file; see `.env.example`.
 
-Suggested variables:
+For production, copy `.env.production.example` to `.env.production` on the server and fill in unique database/admin passwords and the live Mercado Pago access token and webhook secret. Keep this file private and out of version control. Production startup fails fast if required values are missing, the frontend origin is not HTTPS, the admin password is shorter than 20 characters, or the trusted proxy hop count is invalid.
 
-DATABASE_URL=
-PORT=
-FRONTEND_URL=
-NODE_ENV=
-
-ADMIN_USERNAME=
-ADMIN_PASSWORD=
-
-MERCADOPAGO_ACCESS_TOKEN=
-MERCADOPAGO_WEBHOOK_SECRET=
-
-EMAIL_HOST=
-EMAIL_PORT=
-EMAIL_USER=
-EMAIL_PASSWORD=
-EMAIL_FROM=
-
-WEDDING_DATE=
-DEFAULT_CURRENCY=ARS
-RESERVATION_EXPIRATION_MINUTES=30
-
-Never commit actual credentials.
+Never paste credentials into chat or commit actual credentials.
 
 ---
 
 ## 11. Deployment
 
-The application must be deployable with minimal operational overhead.
+Production uses the self-hosted Docker Compose stack in `docker-compose.prod.yml`: PostgreSQL is private to the Compose network, the API is not published directly, and Caddy serves the static frontend and reverse-proxies `/api` over HTTPS. The development `docker-compose.yml` remains separate.
 
-Suggested deployment:
+### Initial server setup
 
-- Frontend: Vercel or equivalent static hosting.
-- Backend: Render, Railway, or equivalent Node.js hosting.
-- Database: Managed PostgreSQL.
+1. Point `tinymakers.com.ar` to the server and allow inbound TCP ports 80 and 443 (UDP 443 is optional for HTTP/3). Install Docker Engine and the Docker Compose plugin.
+2. Deploy the application files, then create the server-only `.env.production` from `.env.production.example`. Generate a unique URL-safe PostgreSQL password (for example, `openssl rand -hex 32`), set a unique admin username and password of at least 20 characters, and enter the **production** Mercado Pago access token and webhook signing secret through the server's secure environment management. Do not copy values from the development `.env`.
+3. Configure the production Mercado Pago webhook for the **Orders** event at `https://tinymakers.com.ar/api/payments/webhook`, using the corresponding signing secret.
+4. Start PostgreSQL and apply migrations, then seed the catalog once on a new database:
 
-The final deployment must use HTTPS and a stable public URL.
+   ```sh
+   docker compose --env-file .env.production -f docker-compose.prod.yml run --rm api npm run db:migrate:deploy
+   docker compose --env-file .env.production -f docker-compose.prod.yml run --rm api npm run db:seed
+   ```
 
-Configure Mercado Pago with the production webhook URL.
+5. Build and start the services:
 
-Ensure the database is backed up and that payment and inventory records remain available throughout the event.
+   ```sh
+   docker compose --env-file .env.production -f docker-compose.prod.yml up -d --build
+   ```
+
+   Caddy obtains and renews the HTTPS certificate automatically. The API image does not run migrations or seed data at startup; apply migrations explicitly during releases, and do not reseed routine deployments because that can change the catalog.
+6. Verify `https://tinymakers.com.ar/`, `/health`, and `/ready`. Configure encrypted, automated PostgreSQL backups and verify a restore before accepting real payments. Keep payment, order, and guest data available and access-restricted.
+
+The app is prepared for this deployment topology, but a live launch still requires server/DNS access and production credentials. Do not use the test buyer or sandbox access token in production.
 
 ---
 

@@ -10,6 +10,10 @@ test("server starts, responds to health checks, and shuts down cleanly", async (
     port: 0,
     reconciliationIntervalMs: 60_000,
   });
+  Object.defineProperty(database, "$queryRaw", {
+    configurable: true,
+    value: async () => [{ "?column?": 1 }],
+  });
 
   try {
     const address = instance.server.address();
@@ -17,6 +21,9 @@ test("server starts, responds to health checks, and shuts down cleanly", async (
     const response = await fetch(`http://127.0.0.1:${address.port}/health`);
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { status: "ok" });
+    const readiness = await fetch(`http://127.0.0.1:${address.port}/ready`);
+    assert.equal(readiness.status, 200);
+    assert.deepEqual(await readiness.json(), { status: "ready" });
   } finally {
     await instance.stop();
   }

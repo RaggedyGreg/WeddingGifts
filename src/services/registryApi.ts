@@ -1,9 +1,12 @@
 import type { Gift, GiftRecord } from "@/types/registry";
 import type { SiteCopy } from "@/content/siteCopy";
 
-const apiUrl =
-  (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, "") ||
-  "http://localhost:3000";
+const configuredApiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
+const apiUrl = configuredApiUrl
+  ? configuredApiUrl.replace(/\/$/, "")
+  : import.meta.env.DEV
+    ? "http://localhost:3000"
+    : "";
 
 type ApiGift = {
   id: string;
