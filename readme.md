@@ -2,6 +2,12 @@
 
 A bilingual, personalized wedding gift registry with Mercado Pago integration.
 
+## WordPress hosting
+
+For the requested WordPress-only host, use the compiled plugin package described in [the WordPress deployment guide](./wordpress-plugin/wedding-gifts-registry/README.md). It serves the React registry from a WordPress shortcode and creates/verifies payments server-side through Mercado Pago; Node.js, PostgreSQL, and Docker are not required on that host.
+
+This hosting mode intentionally omits the in-app admin panel, local order history, and gifter messages. The gift catalog and site copy are bundled at build time. Mercado Pago is the source of truth for payments.
+
 ## 1. Project Overview
 
 Wedding Gifts is a custom web application created for a single wedding event.

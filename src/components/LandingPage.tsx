@@ -21,11 +21,16 @@ export function LandingPage({
   onSelectGift,
   siteCopy,
 }: LandingPageProps) {
+  const weddingImageUrl =
+    import.meta.env.MODE.startsWith("wordpress")
+      ? `${window.WEDDING_REGISTRY_CONFIG?.assetBaseUrl ?? "/wedding-gifts/"}wedding.png`
+      : "/wedding.png";
+
   return (
     <main hidden={!isVisible}>
       <section className="relative isolate flex h-[82svh] min-h-[620px] max-h-[900px] items-end overflow-hidden bg-forest-deep text-white">
         <img
-          src="/wedding.png"
+          src={weddingImageUrl}
           alt=""
           aria-hidden="true"
           fetchPriority="high"

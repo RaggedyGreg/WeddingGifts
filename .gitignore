@@ -14,6 +14,11 @@ coverage/
 .env.*
 !.env.example
 !.env.production.example
+/new_access_values.txt
+/wedding-gifts-registry.zip
+/wedding-gifts-frontend.zip
+/wordpress-plugin/wedding-gifts-registry/dist/
+/wordpress-plugin/frontend-dist/
 
 # Logs
 logs/

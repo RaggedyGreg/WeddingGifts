@@ -8,10 +8,26 @@ import path from 'node:path'
 export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === 'development'
+  const wordpressFolderBuild = mode === 'wordpress-folder'
+  const wordpressBuild = mode === 'wordpress' || wordpressFolderBuild
 
   return {
-    base: process.env.FIGMA_PUBLIC_URL ? `${process.env.FIGMA_PUBLIC_URL}/` : '/',
+    base: wordpressFolderBuild
+      ? '/wedding-gifts/'
+      : wordpressBuild
+        ? './'
+      : process.env.FIGMA_PUBLIC_URL
+        ? `${process.env.FIGMA_PUBLIC_URL}/`
+        : '/',
     build: {
+      outDir: wordpressFolderBuild
+        ? 'wordpress-plugin/frontend-dist'
+        : wordpressBuild
+          ? 'wordpress-plugin/wedding-gifts-registry/dist'
+          : 'dist',
+      assetsDir: wordpressFolderBuild ? '.' : 'assets',
+      emptyOutDir: true,
+      manifest: mode === 'wordpress' ? 'manifest.json' : false,
       sourcemap: emitSourcemaps ? 'inline' : false,
       minify: !emitSourcemaps,
     },

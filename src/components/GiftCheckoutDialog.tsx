@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { createCheckout, createGiftOrder } from "@/services/registryApi";
+import { startGiftCheckout } from "@/services/registryApi";
 import { formatMoney } from "@/utils/format";
 import { GiftImage } from "@/components/GiftImage";
 import { Sprig } from "@/components/Sprig";
@@ -60,14 +60,13 @@ export function GiftCheckoutDialog({
     setIsSubmitting(true);
 
     try {
-      const order = await createGiftOrder({
+      const checkoutUrl = await startGiftCheckout({
         giftId: gift.id,
         guestName: giverName,
         guestEmail: email,
         personalizedMessage: message,
-      });
-      const checkout = await createCheckout(order.id);
-      window.location.assign(checkout.checkoutUrl);
+      }, language === 0 ? "es" : "en");
+      window.location.assign(checkoutUrl);
     } catch (reason) {
       const errorCopy = getSiteText(
         siteCopy,
@@ -131,21 +130,23 @@ export function GiftCheckoutDialog({
                 </p>
               )}
               <form className="mt-5 space-y-4" onSubmit={submitCheckout}>
-                <label className="block">
-                  <span className="mb-1.5 block text-sm font-semibold text-forest">
-                    {getSiteText(siteCopy, "checkoutName", language)}
-                  </span>
-                  <input
-                    className={fieldClass}
-                    name="guestName"
-                    type="text"
-                    required
-                    maxLength={120}
-                    autoComplete="name"
-                    value={giverName}
-                    onChange={(event) => setGiverName(event.target.value)}
-                  />
-                </label>
+                {!import.meta.env.MODE.startsWith("wordpress") && (
+                  <label className="block">
+                    <span className="mb-1.5 block text-sm font-semibold text-forest">
+                      {getSiteText(siteCopy, "checkoutName", language)}
+                    </span>
+                    <input
+                      className={fieldClass}
+                      name="guestName"
+                      type="text"
+                      required
+                      maxLength={120}
+                      autoComplete="name"
+                      value={giverName}
+                      onChange={(event) => setGiverName(event.target.value)}
+                    />
+                  </label>
+                )}
                 <label className="block">
                   <span className="mb-1.5 block text-sm font-semibold text-forest">
                     {getSiteText(siteCopy, "checkoutEmail", language)}
@@ -161,19 +162,21 @@ export function GiftCheckoutDialog({
                     onChange={(event) => setEmail(event.target.value)}
                   />
                 </label>
-                <label className="block">
-                  <span className="mb-1.5 block text-sm font-semibold text-forest">
-                    {getSiteText(siteCopy, "checkoutMessage", language)}
-                  </span>
-                  <textarea
-                    className={fieldClass}
-                    rows={3}
-                    maxLength={1000}
-                    value={message}
-                    onChange={(event) => setMessage(event.target.value)}
-                    placeholder={getSiteText(siteCopy, "checkoutMessagePlaceholder", language)}
-                  />
-                </label>
+                {!import.meta.env.MODE.startsWith("wordpress") && (
+                  <label className="block">
+                    <span className="mb-1.5 block text-sm font-semibold text-forest">
+                      {getSiteText(siteCopy, "checkoutMessage", language)}
+                    </span>
+                    <textarea
+                      className={fieldClass}
+                      rows={3}
+                      maxLength={1000}
+                      value={message}
+                      onChange={(event) => setMessage(event.target.value)}
+                      placeholder={getSiteText(siteCopy, "checkoutMessagePlaceholder", language)}
+                    />
+                  </label>
+                )}
                 <p className="rounded-xl border border-line bg-bone p-4 text-sm text-slate">
                   {interpolateCopy(getSiteText(siteCopy, "checkoutSummary", language), {
                     gift: gift.names[language],

@@ -1,12 +1,15 @@
 import type { Gift, GiftRecord } from "@/types/registry";
-import type { SiteCopy } from "@/content/siteCopy";
+import { defaultSiteCopy, type SiteCopy } from "@/content/siteCopy";
 
+const isWordPressBuild = import.meta.env.MODE.startsWith("wordpress");
 const configuredApiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.trim();
-const apiUrl = configuredApiUrl
-  ? configuredApiUrl.replace(/\/$/, "")
-  : import.meta.env.DEV
-    ? "http://localhost:3000"
-    : "";
+const apiUrl = isWordPressBuild
+  ? window.WEDDING_REGISTRY_CONFIG?.apiBaseUrl ?? "/wp-json/wedding-registry/v1"
+  : configuredApiUrl
+    ? configuredApiUrl.replace(/\/$/, "")
+    : import.meta.env.DEV
+      ? "http://localhost:3000"
+      : "";
 
 type ApiGift = {
   id: string;
@@ -77,7 +80,9 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     const message =
       typeof payload === "object" && payload !== null && "error" in payload
         ? String(payload.error)
-        : `Request failed (${response.status}).`;
+        : typeof payload === "object" && payload !== null && "message" in payload
+          ? String(payload.message)
+          : `Request failed (${response.status}).`;
     throw new Error(message);
   }
 
@@ -85,7 +90,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export async function getGifts(): Promise<Gift[]> {
-  const apiGifts = await requestJson<ApiGift[]>("/api/gifts");
+  const apiGifts = await requestJson<ApiGift[]>(isWordPressBuild ? "/gifts" : "/api/gifts");
   return apiGifts.map((gift) => ({
     id: gift.id,
     names: [gift.names["es-AR"], gift.names.en],
@@ -103,6 +108,7 @@ export async function getGifts(): Promise<Gift[]> {
 }
 
 export async function getSiteCopy(): Promise<unknown> {
+  if (isWordPressBuild) return defaultSiteCopy;
   const response = await requestJson<{ content: unknown }>("/api/site-content");
   return response.content;
 }
@@ -140,6 +146,30 @@ export function updateAdminGift(gift: Gift) {
 }
 
 export function getOrderPaymentStatus(orderId: string) {
+  if (isWordPressBuild) {
+    const storedAttempt = window.sessionStorage.getItem(`wedding-gift-checkout:${orderId}`);
+    if (!storedAttempt) {
+      throw new Error("This browser session does not have the payment verification details.");
+    }
+
+    const stored: unknown = JSON.parse(storedAttempt);
+    if (
+      typeof stored !== "object" ||
+      stored === null ||
+      !("providerOrderId" in stored) ||
+      typeof stored.providerOrderId !== "string" ||
+      !("statusToken" in stored) ||
+      typeof stored.statusToken !== "string"
+    ) {
+      throw new Error("This browser session has invalid payment verification details.");
+    }
+
+    return requestJson<OrderPaymentStatus>("/payment-status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...stored, attemptId: orderId }),
+    });
+  }
   return requestJson<OrderPaymentStatus>(`/api/orders/${encodeURIComponent(orderId)}/status`);
 }
 
@@ -157,6 +187,38 @@ export function createCheckout(orderId: string) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ orderId }),
   });
+}
+
+export async function startGiftCheckout(input: CreateOrderInput, language: "es" | "en") {
+  if (isWordPressBuild) {
+    const attemptId = crypto.randomUUID();
+    const checkout = await requestJson<{
+      checkoutUrl: string;
+      providerOrderId: string;
+      statusToken: string;
+    }>("/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        attemptId,
+        giftId: input.giftId,
+        guestEmail: input.guestEmail,
+        language,
+      }),
+    });
+    window.sessionStorage.setItem(
+      `wedding-gift-checkout:${attemptId}`,
+      JSON.stringify({
+        providerOrderId: checkout.providerOrderId,
+        statusToken: checkout.statusToken,
+      }),
+    );
+    return checkout.checkoutUrl;
+  }
+
+  const order = await createGiftOrder(input);
+  const checkout = await createCheckout(order.id);
+  return checkout.checkoutUrl;
 }
 
 export function loginAdmin(username: string, password: string) {

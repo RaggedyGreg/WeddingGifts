@@ -12,6 +12,7 @@ import { defaultSiteCopy, mergeSiteCopy, type SiteCopy } from "@/content/siteCop
 import { getOrderPaymentStatus, getSiteCopy } from "@/services/registryApi";
 
 export default function App() {
+  const isWordPressBuild = import.meta.env.MODE.startsWith("wordpress");
   const { language, translate, chooseLanguage } = useLanguage();
   const { gifts, setGifts, catalogError } = useGiftCatalog(translate);
   const [selectedGift, setSelectedGift] = useState<Gift | null>(null);
@@ -122,22 +123,25 @@ export default function App() {
         onSelectGift={setSelectedGift}
         siteCopy={siteCopy}
       />
-      <AdminPanel
-        gifts={gifts}
-        isVisible={isAdmin}
-        language={language}
-        setGifts={setGifts}
-        siteCopy={siteCopy}
-        setSiteCopy={setSiteCopy}
-        siteCopyError={siteCopyError}
-        setSiteCopyError={setSiteCopyError}
-        translate={translate}
-      />
+      {!isWordPressBuild && (
+        <AdminPanel
+          gifts={gifts}
+          isVisible={isAdmin}
+          language={language}
+          setGifts={setGifts}
+          siteCopy={siteCopy}
+          setSiteCopy={setSiteCopy}
+          siteCopyError={siteCopyError}
+          setSiteCopyError={setSiteCopyError}
+          translate={translate}
+        />
+      )}
       <SiteFooter
         isAdmin={isAdmin}
         onToggleAdmin={toggleAdmin}
         language={language}
         siteCopy={siteCopy}
+        showAdmin={!isWordPressBuild}
       />
       <GiftCheckoutDialog
         gift={selectedGift}

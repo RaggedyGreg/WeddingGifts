@@ -6,9 +6,16 @@ type SiteFooterProps = {
   onToggleAdmin: () => void;
   language: 0 | 1;
   siteCopy: SiteCopy;
+  showAdmin?: boolean;
 };
 
-export function SiteFooter({ isAdmin, onToggleAdmin, language, siteCopy }: SiteFooterProps) {
+export function SiteFooter({
+  isAdmin,
+  onToggleAdmin,
+  language,
+  siteCopy,
+  showAdmin = true,
+}: SiteFooterProps) {
   return (
     <footer className="bg-forest-deep px-5 py-12 text-center text-white">
       <Sprig className="mx-auto text-white/80" />
@@ -18,12 +25,14 @@ export function SiteFooter({ isAdmin, onToggleAdmin, language, siteCopy }: SiteF
       <p className="mt-2 text-sm text-white/75">
         {getSiteText(siteCopy, "footerSignoff", language)}
       </p>
-      <button
-        className="mt-5 min-h-11 rounded-full border border-white/25 px-5 text-xs font-semibold tracking-wide text-white/80 transition hover:border-sand hover:text-sand"
-        onClick={onToggleAdmin}
-      >
-        {getSiteText(siteCopy, isAdmin ? "footerBack" : "footerAdmin", language)}
-      </button>
+      {showAdmin && (
+        <button
+          className="mt-5 min-h-11 rounded-full border border-white/25 px-5 text-xs font-semibold tracking-wide text-white/80 transition hover:border-sand hover:text-sand"
+          onClick={onToggleAdmin}
+        >
+          {getSiteText(siteCopy, isAdmin ? "footerBack" : "footerAdmin", language)}
+        </button>
+      )}
     </footer>
   );
 }

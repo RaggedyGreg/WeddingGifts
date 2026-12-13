@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:wordpress": "vite build --mode wordpress && cd wordpress-plugin && zip -rq -FS ../wedding-gifts-registry.zip wedding-gifts-registry -x '*/.gitattributes' && cd .. && vite build --mode wordpress-folder && cd wordpress-plugin/frontend-dist && zip -rq -FS ../../wedding-gifts-frontend.zip index.html index-*.js index-*.css gifts.png wedding.png favicon.png",
     "preview": "vite preview",
     "format": "oxfmt",
     "server": "tsx watch backend/src/server.ts",
